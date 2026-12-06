@@ -7,3 +7,13 @@
 .request-tabs{flex-wrap:wrap;margin:12px 0}
 .status-pending{background:#f5ead5;color:#76511d}.status-accepted{background:#dceee2;color:#235638}.status-rejected{background:#f9e1df;color:#962f2f}
 @media(prefers-reduced-motion:reduce){.book-image,.book-card{transition:none}.cover-button:hover .book-image,.book-card:hover{transform:none}}
+
+/* Optional photo field */
+.photo-picker{border:0;padding:0;margin:0;min-width:0;display:grid;gap:9px}
+.photo-picker legend{font-weight:650;font-size:14px;margin-bottom:8px}
+.photo-drop{display:flex;flex-direction:column;align-items:center;gap:7px;padding:23px 15px;border:1px dashed #91a99a;border-radius:11px;background:#f3f7f2;color:var(--green);width:100%;text-align:center}
+.photo-drop:hover{background:#e7efe6}.photo-drop span,.photo-meta span,.photo-hint{font-size:12px;color:var(--muted)}
+.photo-preview{display:flex;gap:14px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:11px;background:#f8faf7}
+.photo-preview img{display:block;width:94px;height:112px;object-fit:contain;border-radius:5px;background:#e7eee6;flex-shrink:0}
+.photo-meta{display:grid;gap:4px;min-width:0;flex:1}.photo-meta strong{overflow-wrap:anywhere;font-size:13px}
+.photo-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.photo-actions button{font-size:12px;padding:7px 10px}.photo-hint{line-height:1.5}

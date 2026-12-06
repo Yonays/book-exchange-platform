@@ -1,14 +1,26 @@
 // API contract matches BookExchange.Api controllers in the supplied project.
 import { demoBooks } from './data.js';
+import {validatePhoto, demoPhotoUrl} from './photos.js';
 const base = (import.meta.env.VITE_API_URL || 'http://localhost:8080/api').replace(/\/$/, '');
 export const demoMode = import.meta.env.VITE_DEMO_MODE === 'true';
+export function resolveImageUrl(value) {
+  if (typeof value !== 'string' || !value) return '';
+  if (demoMode && /^data:image\/(jpeg|png|webp);base64,/i.test(value)) return value;
+  try {
+    const origin = new URL(base, window.location.origin).origin;
+    const url = new URL(value, origin + '/');
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+  } catch { return ''; }
+}
 export function read(key, fallback) { try { return JSON.parse(localStorage.getItem('bookex:'+key)) ?? fallback; } catch { return fallback; } }
 export function write(key, value) { localStorage.setItem('bookex:'+key, JSON.stringify(value)); }
 async function request(path, {method='GET', body, token}={}) {
+  const multipart = body instanceof FormData;
   let response;
-  try { response = await fetch(base + path, {method, headers:{...(body ? {'Content-Type':'application/json'} : {}), ...(token ? {Authorization:`Bearer ${token}`} : {})}, ...(body ? {body:JSON.stringify(body)} : {})}); } catch { throw new Error('Не вдалося підключитися до сервера. Перевірте, чи запущено backend (dotnet run) і чи правильний VITE_API_URL.'); }
+  try { response = await fetch(base + path, {method, headers:{...(body && !multipart ? {'Content-Type':'application/json'} : {}), ...(token ? {Authorization:`Bearer ${token}`} : {})}, ...(body ? {body:multipart ? body : JSON.stringify(body)} : {})}); } catch { throw new Error('Не вдалося підключитися до сервера. Перевірте, чи запущено backend (dotnet run) і чи правильний VITE_API_URL.'); }
   const data = response.status === 204 ? null : await response.json().catch(()=>null);
   if (!response.ok) {
+    if (path === '/books/with-image' && [404,405,415,501].includes(response.status)) throw new Error('Бекенд ще не підтримує завантаження фото. Видаліть фото, щоб опублікувати книгу без нього, або перевірте демо-режим.');
     const validation = Object.values(data?.errors || {}).flat().join(' ');
     throw new Error(data?.message || validation || (response.status === 401 ? 'Сесія недійсна. Увійдіть повторно.' : `Помилка сервера (${response.status})`));
   }
@@ -17,10 +29,21 @@ async function request(path, {method='GET', body, token}={}) {
 const uid = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 export const api = {
   async books() { return demoMode ? read('books',demoBooks) : request('/books'); },
-  async addBook(book, session) {
-    if (!demoMode) return request('/books',{method:'POST',body:book,token:session.token});
-    const item = {...book,id:uid(),owner:session.user.name,ownerId:session.user.id,cover:Date.now()%6};
-    write('books',[item,...read('books',demoBooks)]); return item;
+  async addBook(book, session, photo = null) {
+    if (photo) { const error = validatePhoto(photo); if (error) throw new Error(error); }
+    if (!demoMode) {
+      if (!photo) return request('/books',{method:'POST',body:book,token:session.token});
+      // Proposed contract: backend developer must implement this route.
+      const body = new FormData();
+      for (const [key,value] of Object.entries(book)) body.append(key,String(value));
+      body.append('image',photo,photo.name);
+      return request('/books/with-image',{method:'POST',body,token:session.token});
+    }
+    const imageUrl = photo ? await demoPhotoUrl(photo) : null;
+    const item = {...book,id:uid(),owner:session.user.name,ownerId:session.user.id,cover:Date.now()%6,imageUrl};
+    try { write('books',[item,...read('books',demoBooks)]); }
+    catch { throw new Error('Не вдалося зберегти книгу. Можливо, сховище браузера переповнене. Видаліть непотрібні оголошення або виберіть менше фото.'); }
+    return item;
   },
   async removeBook(id, session) {
     if (!demoMode) return request('/books/'+encodeURIComponent(id),{method:'DELETE',token:session.token});
