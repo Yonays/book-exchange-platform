@@ -1,13 +1,17 @@
-// This is a proposed API contract. Adjust paths and fields to match the team's backend.
+// API contract matches BookExchange.Api controllers in the supplied project.
 import { demoBooks } from './data.js';
-const base = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
-export const demoMode = !base;
+const base = (import.meta.env.VITE_API_URL || 'http://localhost:8080/api').replace(/\/$/, '');
+export const demoMode = import.meta.env.VITE_DEMO_MODE === 'true';
 export function read(key, fallback) { try { return JSON.parse(localStorage.getItem('bookex:'+key)) ?? fallback; } catch { return fallback; } }
 export function write(key, value) { localStorage.setItem('bookex:'+key, JSON.stringify(value)); }
 async function request(path, {method='GET', body, token}={}) {
-  const response = await fetch(base + path, {method, headers:{...(body ? {'Content-Type':'application/json'} : {}), ...(token ? {Authorization:`Bearer ${token}`} : {})}, ...(body ? {body:JSON.stringify(body)} : {})});
+  let response;
+  try { response = await fetch(base + path, {method, headers:{...(body ? {'Content-Type':'application/json'} : {}), ...(token ? {Authorization:`Bearer ${token}`} : {})}, ...(body ? {body:JSON.stringify(body)} : {})}); } catch { throw new Error('Не вдалося підключитися до сервера. Перевірте, чи запущено backend (dotnet run) і чи правильний VITE_API_URL.'); }
   const data = response.status === 204 ? null : await response.json().catch(()=>null);
-  if (!response.ok) throw new Error(data?.message || `Помилка сервера (${response.status})`);
+  if (!response.ok) {
+    const validation = Object.values(data?.errors || {}).flat().join(' ');
+    throw new Error(data?.message || validation || (response.status === 401 ? 'Сесія недійсна. Увійдіть повторно.' : `Помилка сервера (${response.status})`));
+  }
   return data;
 }
 const uid = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
