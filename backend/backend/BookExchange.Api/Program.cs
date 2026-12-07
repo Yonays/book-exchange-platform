@@ -55,7 +55,9 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<TokenService>();
 
 // ---------- CORS для React-фронтенду ----------
-var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? Array.Empty<string>();
+var origins = (builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? Array.Empty<string>())
+    .Select(o => o.TrimEnd('/'))
+    .ToArray();
 builder.Services.AddCors(options =>
     options.AddPolicy("Frontend", policy => policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
 
@@ -110,16 +112,15 @@ using (var scope = app.Services.CreateScope())
             "Міграцій немає. Виконайте: dotnet ef migrations add InitialCreate");
 
     await db.Database.MigrateAsync();
-
-    if (app.Environment.IsDevelopment())
-        await DbSeeder.SeedAsync(scope.ServiceProvider);
+    await DbSeeder.SeedAsync(scope.ServiceProvider);
 }
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+app.UseSwagger();
+app.UseSwaggerUI();
+
+// Створюємо папку для завантажених фото й вмикаємо роздачу файлів із wwwroot
+Directory.CreateDirectory(Path.Combine(app.Environment.ContentRootPath, "wwwroot", "uploads", "books"));
+app.UseStaticFiles();
 
 app.UseCors("Frontend");
 app.UseAuthentication();

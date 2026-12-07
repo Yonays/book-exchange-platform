@@ -18,6 +18,9 @@ public class Book
     /// <summary>Номер стилізованої обкладинки 0–5 (фронтенд малює її в CSS).</summary>
     public int Cover { get; set; }
 
+    /// <summary>Шлях до завантаженого фото книги (наприклад, /uploads/books/xxx.jpg).</summary>
+    public string? ImageUrl { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public string OwnerId { get; set; } = "";

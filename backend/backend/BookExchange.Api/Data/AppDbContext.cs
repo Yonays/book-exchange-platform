@@ -29,6 +29,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             e.Property(b => b.Type).HasMaxLength(20).IsRequired();
             e.Property(b => b.City).HasMaxLength(80).IsRequired();
             e.Property(b => b.Description).HasMaxLength(2000).IsRequired();
+            e.Property(b => b.ImageUrl).HasMaxLength(500);
             e.Property(b => b.Price).HasPrecision(10, 2);
 
             e.HasOne(b => b.Owner)
