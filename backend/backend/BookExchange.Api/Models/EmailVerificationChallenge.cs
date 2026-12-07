@@ -6,7 +6,7 @@ public class EmailVerificationChallenge
     public string UserId { get; set; } = "";
     public ApplicationUser User { get; set; } = null!;
     public string Email { get; set; } = "";
-    public string CodeHash { get; set; } = "";іі
+    public string CodeHash { get; set; } = "";
     public DateTime ExpiresAt { get; set; }
     public DateTime ResendAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
