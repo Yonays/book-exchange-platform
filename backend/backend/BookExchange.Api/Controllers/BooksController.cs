@@ -50,14 +50,20 @@ public class BooksController : ControllerBase
         ImageUrl = b.ImageUrl
     };
 
-    /// <summary>Список книг (новіші зверху). Необов'язкові фільтри: genre, type.</summary>
+    /// <summary>Список книг (новіші зверху). Необов'язкові фільтри: genre, type, hasCover.</summary>
     [HttpGet]
-    public async Task<ActionResult<List<BookDto>>> GetAll([FromQuery] string? genre, [FromQuery] string? type)
+    public async Task<ActionResult<List<BookDto>>> GetAll([FromQuery] string? genre, [FromQuery] string? type, [FromQuery] bool? hasCover)
     {
         var query = _db.Books.AsNoTracking().AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(genre)) query = query.Where(b => b.Genre == genre);
         if (!string.IsNullOrWhiteSpace(type)) query = query.Where(b => b.Type == type);
+        if (hasCover.HasValue)
+        {
+            query = hasCover.Value
+                ? query.Where(b => !string.IsNullOrEmpty(b.ImageUrl))
+                : query.Where(b => string.IsNullOrEmpty(b.ImageUrl));
+        }
 
         return await query.OrderByDescending(b => b.Id).Select(ToDto).ToListAsync();
     }
