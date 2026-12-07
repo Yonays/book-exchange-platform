@@ -1,8 +1,10 @@
 // API contract matches BookExchange.Api controllers in the supplied project.
 import { demoBooks } from './data.js';
 import {validatePhoto, demoPhotoUrl} from './photos.js';
+import {startDemoVerification, resendDemoVerification, confirmDemoVerification, normalizeChallenge, validateSession} from './emailVerification.js';
 const base = (import.meta.env.VITE_API_URL || 'http://localhost:8080/api').replace(/\/$/, '');
 export const demoMode = import.meta.env.VITE_DEMO_MODE === 'true';
+export const emailVerificationEnabled = demoMode || import.meta.env.VITE_EMAIL_VERIFICATION === 'true';
 export function resolveImageUrl(value) {
   if (typeof value !== 'string' || !value) return '';
   if (demoMode && /^data:image\/(jpeg|png|webp);base64,/i.test(value)) return value;
@@ -20,6 +22,8 @@ async function request(path, {method='GET', body, token}={}) {
   try { response = await fetch(base + path, {method, headers:{...(body && !multipart ? {'Content-Type':'application/json'} : {}), ...(token ? {Authorization:`Bearer ${token}`} : {})}, ...(body ? {body:multipart ? body : JSON.stringify(body)} : {})}); } catch { throw new Error('Не вдалося підключитися до сервера. Перевірте, чи запущено backend (dotnet run) і чи правильний VITE_API_URL.'); }
   const data = response.status === 204 ? null : await response.json().catch(()=>null);
   if (!response.ok) {
+    if (emailVerificationEnabled && path === '/auth/login' && response.status === 403 && data?.verificationRequired === true) return normalizeChallenge(data);
+    if (['/auth/register-with-verification','/auth/verify-email','/auth/resend-code'].includes(path) && [404,405,501].includes(response.status)) throw new Error('Бекенд ще не підтримує підтвердження пошти. Зверніться до адміністратора.');
     if (path === '/books/with-image' && [404,405,415,501].includes(response.status)) throw new Error('Бекенд ще не підтримує завантаження фото. Видаліть фото, щоб опублікувати книгу без нього, або перевірте демо-режим.');
     const validation = Object.values(data?.errors || {}).flat().join(' ');
     throw new Error(data?.message || validation || (response.status === 401 ? 'Сесія недійсна. Увійдіть повторно.' : `Помилка сервера (${response.status})`));
@@ -51,9 +55,25 @@ export const api = {
     write('books',books.filter(b=>b.id!==id));
   },
   async signIn(fields, register) {
-    if (!demoMode) return request(register?'/auth/register':'/auth/login',{method:'POST',body:fields});
-    // Demo only: no passwords are stored and no identity is verified.
-    return {user:{id:fields.email.toLowerCase(),name:fields.name?.trim() || fields.email.split('@')[0],email:fields.email.toLowerCase()},token:null};
+    if (register && emailVerificationEnabled) {
+      if (demoMode) return startDemoVerification(fields);
+      return normalizeChallenge(await request('/auth/register-with-verification',{method:'POST',body:fields}));
+    }
+    if (!demoMode) {
+      const result=await request(register?'/auth/register':'/auth/login',{method:'POST',body:fields});
+      return emailVerificationEnabled && result?.verificationRequired===true ? normalizeChallenge(result) : validateSession(result);
+    }
+    // Demo login is local only and does not verify identity.
+    return {user:{id:fields.email.trim().toLowerCase(),name:fields.name?.trim() || fields.email.split('@')[0],email:fields.email.trim().toLowerCase()},token:null};
+  },
+  async verifyEmail(challengeId,code) {
+    if (!/^[0-9]{6}$/.test(code)) throw new Error('Введіть шестизначний код.');
+    if (demoMode) return confirmDemoVerification(challengeId,code);
+    return validateSession(await request('/auth/verify-email',{method:'POST',body:{challengeId,code}}));
+  },
+  async resendEmail(challengeId) {
+    if (demoMode) return resendDemoVerification(challengeId);
+    return normalizeChallenge(await request('/auth/resend-code',{method:'POST',body:{challengeId}}));
   },
   async requests(session) { return demoMode ? read('requests',[]).filter(r=>r.senderId===session.user.id || r.ownerId===session.user.id) : request('/requests',{token:session.token}); },
   async sendRequest(book, fields, session) {
