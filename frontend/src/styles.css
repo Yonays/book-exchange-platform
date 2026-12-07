@@ -22,3 +22,10 @@
 .filters .cover-filter{min-width:0;max-width:100%}
 @media(max-width:900px){.filters{flex-wrap:wrap}.filters .search-field{flex-basis:100%}.filters select{flex:1 1 160px;width:auto}}
 @media(max-width:480px){.filters select{flex:1 1 100%;width:100%}}
+
+/* Frontend 5.0 — email verification */
+.verification-intro{text-align:center;display:grid;justify-items:center;gap:12px;overflow-wrap:anywhere}
+.verification-icon{display:grid;place-items:center;width:62px;height:62px;border-radius:18px;background:#e4eee5;color:#275747;font-size:30px}
+.verification-intro .notice{width:100%;text-align:left}
+.form .verification-code{font-size:25px;letter-spacing:.28em;font-variant-numeric:tabular-nums;text-align:center}
+.verification-form .muted{text-align:center;font-variant-numeric:tabular-nums}
