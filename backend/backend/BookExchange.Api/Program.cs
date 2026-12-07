@@ -119,8 +119,13 @@ app.UseSwagger();
 app.UseSwaggerUI();
 
 // Створюємо папку для завантажених фото й вмикаємо роздачу файлів із wwwroot
-Directory.CreateDirectory(Path.Combine(app.Environment.ContentRootPath, "wwwroot", "uploads", "books"));
-app.UseStaticFiles();
+var webRoot = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+Directory.CreateDirectory(Path.Combine(webRoot, "uploads", "books"));
+app.Environment.WebRootPath = webRoot;
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(webRoot)
+});
 
 app.UseCors("Frontend");
 app.UseAuthentication();
