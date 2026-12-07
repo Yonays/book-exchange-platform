@@ -23,6 +23,32 @@ public class LoginDto
     public string Password { get; set; } = "";
 }
 
+public class VerifyEmailDto
+{
+    [Required(ErrorMessage = "Некоректний запит підтвердження.")]
+    public string ChallengeId { get; set; } = "";
+
+    [Required(ErrorMessage = "Введіть код підтвердження.")]
+    [RegularExpression("^[0-9]{6}$", ErrorMessage = "Код має містити 6 цифр.")]
+    public string Code { get; set; } = "";
+}
+
+public class ResendCodeDto
+{
+    [Required(ErrorMessage = "Некоректний запит підтвердження.")]
+    public string ChallengeId { get; set; } = "";
+}
+
+public class ChallengeResponse
+{
+    public bool VerificationRequired { get; set; } = true;
+    public string ChallengeId { get; set; } = "";
+    public string Email { get; set; } = "";
+    public DateTime ExpiresAt { get; set; }
+    public DateTime ResendAt { get; set; }
+    public string? Message { get; set; }
+}
+
 public class UserDto
 {
     public string Id { get; set; } = "";

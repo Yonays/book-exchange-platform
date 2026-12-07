@@ -1,9 +1,11 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using BookExchange.Api.Data;
 using BookExchange.Api.Models;
 using BookExchange.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -19,6 +21,7 @@ builder.Services
     .AddIdentityCore<ApplicationUser>(options =>
     {
         options.User.RequireUniqueEmail = true;
+        options.SignIn.RequireConfirmedEmail = true;
         options.Password.RequiredLength = 6;          // збігається з minLength на фронтенді
         options.Password.RequireNonAlphanumeric = false;
         options.Password.RequireUppercase = false;
@@ -53,6 +56,33 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddHttpClient("Resend");
+builder.Services.AddScoped<IEmailSender, EmailSender>();
+builder.Services.AddScoped<EmailVerificationService>();
+
+// ---------- Rate Limiting для запитів автентифікації ----------
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.ContentType = "application/json; charset=utf-8";
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { message = "Забагато запитів. Спробуйте за хвилину." }, token);
+    };
+
+    options.AddPolicy("AuthVerify", httpContext =>
+    {
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetSlidingWindowLimiter(ip, _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 15,
+            Window = TimeSpan.FromMinutes(1),
+            SegmentsPerWindow = 3,
+            QueueLimit = 0
+        });
+    });
+});
 
 // ---------- CORS для React-фронтенду ----------
 var origins = (builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? Array.Empty<string>())
@@ -128,6 +158,7 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.UseCors("Frontend");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

@@ -10,6 +10,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Book> Books => Set<Book>();
     public DbSet<ExchangeRequest> Requests => Set<ExchangeRequest>();
+    public DbSet<EmailVerificationChallenge> EmailVerificationChallenges => Set<EmailVerificationChallenge>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -53,6 +54,23 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
                 .WithMany()
                 .HasForeignKey(r => r.SenderId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<EmailVerificationChallenge>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Id).HasMaxLength(64);
+            e.Property(c => c.UserId).IsRequired();
+            e.Property(c => c.Email).HasMaxLength(256).IsRequired();
+            e.Property(c => c.CodeHash).HasMaxLength(128).IsRequired();
+
+            e.HasOne(c => c.User)
+                .WithMany()
+                .HasForeignKey(c => c.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasIndex(c => c.UserId);
+            e.HasIndex(c => c.ExpiresAt);
         });
     }
 }

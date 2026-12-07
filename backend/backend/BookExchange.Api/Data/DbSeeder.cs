@@ -24,7 +24,13 @@ public static class DbSeeder
             var user = await users.FindByEmailAsync(email);
             if (user is null)
             {
-                user = new ApplicationUser { UserName = email, Email = email, DisplayName = names[i] };
+                user = new ApplicationUser
+                {
+                    UserName = email,
+                    Email = email,
+                    DisplayName = names[i],
+                    EmailConfirmed = true
+                };
                 var result = await users.CreateAsync(user, DemoPassword);
                 if (!result.Succeeded)
                     throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Description)));
