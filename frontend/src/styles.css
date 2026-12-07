@@ -17,3 +17,8 @@
 .photo-preview img{display:block;width:94px;height:112px;object-fit:contain;border-radius:5px;background:#e7eee6;flex-shrink:0}
 .photo-meta{display:grid;gap:4px;min-width:0;flex:1}.photo-meta strong{overflow-wrap:anywhere;font-size:13px}
 .photo-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.photo-actions button{font-size:12px;padding:7px 10px}.photo-hint{line-height:1.5}
+
+/* Catalog cover filter */
+.filters .cover-filter{min-width:0;max-width:100%}
+@media(max-width:900px){.filters{flex-wrap:wrap}.filters .search-field{flex-basis:100%}.filters select{flex:1 1 160px;width:auto}}
+@media(max-width:480px){.filters select{flex:1 1 100%;width:100%}}
